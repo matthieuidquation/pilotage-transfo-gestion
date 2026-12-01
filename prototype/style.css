@@ -347,3 +347,20 @@ a.pilule { color: var(--idq-noir); text-decoration: none; }
 a.pilule:hover { filter: brightness(0.95); }
 .bouton.texte-rouge { color: var(--idq-rouge); }
 .fenetre--petite { width: min(460px, calc(100vw - 32px)); }
+
+/* Toujours lisible, même si l'ordinateur ou l'application est en mode sombre :
+   l'outil garde un seul thème clair, avec des couleurs fixées partout. */
+html { color-scheme: light only; background: var(--idq-creme); }
+.fenetre, .fenetre form, .fenetre h2, .fenetre label, .fenetre p {
+  color-scheme: light only;
+  color: var(--idq-noir);
+}
+.fenetre { background: var(--idq-blanc); }
+.fenetre::backdrop { background: rgba(34, 0, 0, 0.45); }
+.saisie, select, option, input, textarea {
+  color-scheme: light only;
+  background-color: var(--idq-blanc);
+  color: var(--idq-noir);
+}
+.saisie::placeholder { color: var(--idq-gris); }
+.saisie[type="date"]::-webkit-calendar-picker-indicator { filter: none; }
