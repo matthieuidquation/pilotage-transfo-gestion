@@ -15,7 +15,7 @@ hebdomadaire de Louba et le point mensuel Louba / Matthieu.
 - **Hébergement** : serveur PHP d'ID.Quation (géré par Matthieu).
 - **Données** (étape 2) : base MySQL + petite API PHP ; connexion par e-mail et
   mot de passe. Matthieu et Louba en modification ; Stéphanie plus tard en lecture.
-- **Démo en ligne (page privée claude.ai)** : https://claude.ai/artifact/JXtFFXRvdFYF7HxeKfTjsS
+- **Démo en ligne (page claude.ai)** : https://claude.ai/artifact/JXtFFXRvdFYF7HxeKfTjsS
 
 ## ✅ Fait
 
