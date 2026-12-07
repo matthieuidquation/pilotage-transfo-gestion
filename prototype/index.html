@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Feuille de route · Service gestion</title>
+  <title>Plan d'action gestion</title>
   <!-- Police Diazo : projet web Adobe Fonts ID.Quation -->
   <link rel="stylesheet" href="https://use.typekit.net/hhx4iux.css">
   <link rel="stylesheet" href="../design-system/idquation.css">
@@ -11,11 +11,10 @@
 </head>
 <body>
   <header class="entete entete--app">
-    <a class="logo" href="#accueil"><img src="../assets/logos/idquation-horizontal-couleur.webp" alt="ID.Quation"></a>
+    <a class="logo" href="#plan"><img src="../assets/logos/idquation-horizontal-couleur.webp" alt="ID.Quation"></a>
     <nav class="nav" aria-label="Navigation principale">
-      <a href="#accueil" data-nav="accueil">Feuille de route</a>
-      <a href="#synthese" data-nav="synthese">Synthèse</a>
-      <a href="#responsables" data-nav="responsables">Responsables</a>
+      <a href="#plan" data-nav="plan">Le plan d'action</a>
+      <a href="#suivi" data-nav="suivi">Le suivi <span class="badge" id="badge-suivi" hidden></span></a>
     </nav>
     <div class="ligne utilisateur">
       <span class="pilule pilule--jaune" id="pilule-demo" title="Les données restent dans ce navigateur">Mode démo</span>
@@ -31,109 +30,80 @@
     <button class="bouton bouton--discret bouton--petit" id="reinitialiser">Réinitialiser la démo</button>
   </footer>
 
-  <!-- Fenêtre : objectif du service -->
-  <dialog id="dlg-objectif" class="fenetre">
-    <form method="dialog" class="pile">
-      <h2>L'objectif du service</h2>
-      <div class="champ">
-        <label for="f-ambition">Ambition</label>
-        <textarea id="f-ambition" class="saisie" required></textarea>
-      </div>
-      <div class="champ">
-        <label for="f-objectif-service">Objectif</label>
-        <textarea id="f-objectif-service" class="saisie" required></textarea>
-      </div>
-      <div class="ligne fenetre-boutons">
-        <button value="annuler" class="bouton bouton--discret" formnovalidate>Annuler</button>
-        <button value="valider" class="bouton">Enregistrer</button>
-      </div>
-    </form>
-  </dialog>
-
-  <!-- Fenêtre : brique -->
-  <dialog id="dlg-brique" class="fenetre">
-    <form method="dialog" class="pile">
-      <h2 id="dlg-brique-titre">Nouvelle brique</h2>
-      <div class="champ">
-        <label for="f-b-nom">Nom</label>
-        <input id="f-b-nom" class="saisie" required>
-      </div>
-      <div class="champ">
-        <label for="f-b-objectif">Objectif</label>
-        <textarea id="f-b-objectif" class="saisie"></textarea>
-      </div>
-      <div class="champ">
-        <span class="etiquette">Responsable(s)</span>
-        <div class="choix-pilules" data-responsables="brique"></div>
-      </div>
-      <div class="grille grille--2">
-        <div class="champ">
-          <label for="f-b-statut">Statut</label>
-          <select id="f-b-statut" class="saisie"></select>
-        </div>
-        <div class="champ">
-          <label for="f-b-priorite">Priorité</label>
-          <select id="f-b-priorite" class="saisie"></select>
-        </div>
-        <div class="champ">
-          <label for="f-b-debut">Début</label>
-          <input id="f-b-debut" type="date" class="saisie">
-        </div>
-        <div class="champ">
-          <label for="f-b-fin">Fin</label>
-          <input id="f-b-fin" type="date" class="saisie">
-        </div>
-      </div>
-      <label class="case"><input type="checkbox" id="f-b-continu"> En continu (la date de fin sert de repère)</label>
-      <div class="champ">
-        <label for="f-b-moyens">Moyens et ressources à mobiliser</label>
-        <textarea id="f-b-moyens" class="saisie"></textarea>
-      </div>
-      <p class="alerte alerte--vigilance" id="dlg-brique-erreur" hidden></p>
-      <div class="ligne fenetre-boutons">
-        <button value="annuler" class="bouton bouton--discret" formnovalidate>Annuler</button>
-        <button value="valider" class="bouton">Enregistrer</button>
-      </div>
-    </form>
-  </dialog>
-
-  <!-- Fenêtre : action -->
+  <!-- Fenêtre : une action (modifier + nouvelles) -->
   <dialog id="dlg-action" class="fenetre">
     <form method="dialog" class="pile">
       <h2 id="dlg-action-titre">Nouvelle action</h2>
       <div class="champ">
-        <label for="f-a-intitule">Intitulé</label>
+        <label for="f-a-intitule">Action</label>
         <textarea id="f-a-intitule" class="saisie saisie--courte" required></textarea>
       </div>
       <div class="champ">
-        <span class="etiquette">Responsable(s)</span>
-        <div class="choix-pilules" data-responsables="action"></div>
-      </div>
-      <div class="champ">
-        <label for="f-a-note">Précision sur les rôles <span class="aide">(facultatif : « Matthieu valide », « avec RBA »…)</span></label>
-        <input id="f-a-note" class="saisie">
+        <span class="etiquette">Qui ?</span>
+        <div class="choix-pilules" id="f-a-qui"></div>
       </div>
       <div class="grille grille--3">
         <div class="champ">
-          <label for="f-a-echeance">Échéance</label>
+          <label for="f-a-echeance">Pour le</label>
           <input id="f-a-echeance" type="date" class="saisie">
         </div>
         <div class="champ">
-          <label for="f-a-statut">Statut</label>
-          <select id="f-a-statut" class="saisie"></select>
+          <label for="f-a-etat">État</label>
+          <select id="f-a-etat" class="saisie"></select>
         </div>
         <div class="champ">
-          <label for="f-a-priorite">Priorité</label>
-          <select id="f-a-priorite" class="saisie"></select>
+          <label for="f-a-projet">Projet</label>
+          <select id="f-a-projet" class="saisie"></select>
         </div>
       </div>
       <div class="champ">
-        <label for="f-a-commentaire">Commentaire</label>
-        <textarea id="f-a-commentaire" class="saisie"></textarea>
+        <label for="f-a-nouvelle">Une nouvelle à partager ? <span class="aide">(facultatif : où on en est, ce qui coince…)</span></label>
+        <input id="f-a-nouvelle" class="saisie" placeholder="Ex. Devis validés, reste la délégation de signature">
+      </div>
+      <div id="dlg-action-fil"></div>
+      <div class="ligne fenetre-boutons">
+        <button value="supprimer" class="bouton bouton--discret texte-rouge" id="dlg-action-supprimer" formnovalidate>Supprimer</button>
+        <span class="espace-flex"></span>
+        <button value="annuler" class="bouton bouton--discret" formnovalidate>Annuler</button>
+        <button value="valider" class="bouton">Enregistrer</button>
+      </div>
+    </form>
+  </dialog>
+
+  <!-- Fenêtre : projet -->
+  <dialog id="dlg-projet" class="fenetre fenetre--petite">
+    <form method="dialog" class="pile">
+      <h2 id="dlg-projet-titre">Nouveau projet</h2>
+      <div class="champ">
+        <label for="f-p-nom">Nom du projet</label>
+        <input id="f-p-nom" class="saisie" required>
+      </div>
+      <div class="champ">
+        <label for="f-p-objectif">À quoi il sert <span class="aide">(une phrase)</span></label>
+        <textarea id="f-p-objectif" class="saisie saisie--courte"></textarea>
       </div>
       <div class="ligne fenetre-boutons">
-        <button value="supprimer" class="bouton bouton--discret texte-rouge" id="dlg-action-supprimer" formnovalidate>Supprimer l'action</button>
+        <button value="supprimer" class="bouton bouton--discret texte-rouge" id="dlg-projet-supprimer" formnovalidate>Supprimer</button>
         <span class="espace-flex"></span>
+        <button value="annuler" class="bouton bouton--discret" formnovalidate>Annuler</button>
+        <button value="valider" class="bouton">Enregistrer</button>
+      </div>
+    </form>
+  </dialog>
+
+  <!-- Fenêtre : objectif du service -->
+  <dialog id="dlg-objectif" class="fenetre">
+    <form method="dialog" class="pile">
+      <h2>Notre cap</h2>
+      <div class="champ">
+        <label for="f-ambition">Ambition</label>
+        <textarea id="f-ambition" class="saisie saisie--courte" required></textarea>
+      </div>
+      <div class="champ">
+        <label for="f-objectif-service">Objectif</label>
+        <textarea id="f-objectif-service" class="saisie saisie--courte" required></textarea>
+      </div>
+      <div class="ligne fenetre-boutons">
         <button value="annuler" class="bouton bouton--discret" formnovalidate>Annuler</button>
         <button value="valider" class="bouton">Enregistrer</button>
       </div>

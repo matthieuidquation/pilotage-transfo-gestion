@@ -1,71 +1,32 @@
-// Couche de données — MODE DÉMO.
-// Tout est enregistré dans le navigateur (localStorage).
+// Couche de données — MODE DÉMO (enregistrement dans le navigateur).
 // Pour passer au serveur PHP, seul ce fichier sera remplacé : l'interface
-// (app.js) n'appelle que les fonctions de l'objet `Donnees` ci-dessous, qui
-// renvoient toutes une promesse (comme le feront les appels au serveur).
+// n'appelle que les fonctions de `Donnees`, qui renvoient toutes une promesse.
 
 (function () {
-  const CLE = "idq-pilotage-gestion-demo";
-  const CLE_UTILISATEUR = "idq-pilotage-gestion-utilisateur";
-
-  // Champs dont chaque changement est inscrit à l'historique
-  const CHAMPS_SUIVIS = {
-    statut: "Statut",
-    priorite: "Priorité",
-    debut: "Début",
-    fin: "Fin",
-    enContinu: "En continu",
-    echeance: "Échéance",
-  };
+  const CLE = "idq-plan-action-gestion-v2";
+  const CLE_UTILISATEUR = "idq-plan-action-utilisateur";
 
   let etat = null;
 
   const copie = (o) => JSON.parse(JSON.stringify(o));
-  const nouvelId = (prefixe) =>
-    prefixe + "-" + Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
+  const nouvelId = (p) => p + "-" + Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
+  const maintenant = () => new Date().toISOString();
+  const ok = (v) => Promise.resolve(v === undefined ? undefined : copie(v));
 
   function enregistrer() {
-    try {
-      localStorage.setItem(CLE, JSON.stringify(etat));
-    } catch (e) {
-      console.warn("Enregistrement impossible dans ce navigateur", e);
-    }
+    try { localStorage.setItem(CLE, JSON.stringify(etat)); } catch (e) { /* navigateur privé */ }
   }
-
   function utilisateur() {
     let nom = null;
     try { nom = localStorage.getItem(CLE_UTILISATEUR); } catch (e) {}
     return etat.utilisateurs.includes(nom) ? nom : etat.utilisateurs[0];
   }
-
-  function tracer(briqueId, actionId, champ, avant, apres) {
-    etat.historique.unshift({
-      id: nouvelId("h"),
-      date: new Date().toISOString(),
-      auteur: utilisateur(),
-      briqueId,
-      actionId,
-      champ,
-      avant: avant === undefined ? null : avant,
-      apres: apres === undefined ? null : apres,
-    });
+  function noter(entree) {
+    etat.journal.unshift({ id: nouvelId("j"), date: maintenant(), auteur: utilisateur(), ...entree });
   }
-
-  function appliquer(objet, champs, briqueId, actionId) {
-    for (const [cle, valeur] of Object.entries(champs)) {
-      if (cle === "id") continue;
-      const avant = objet[cle];
-      if (JSON.stringify(avant) === JSON.stringify(valeur)) continue;
-      if (CHAMPS_SUIVIS[cle]) tracer(briqueId, actionId, cle, avant, valeur);
-      objet[cle] = valeur;
-    }
-  }
-
-  const ok = (valeur) => Promise.resolve(valeur === undefined ? undefined : copie(valeur));
 
   window.Donnees = {
     mode: "demo",
-    CHAMPS_SUIVIS,
 
     charger() {
       let brut = null;
@@ -74,132 +35,109 @@
       enregistrer();
       return ok(etat);
     },
+    lire: () => copie(etat),
 
-    // Lecture synchrone de l'état courant (copie)
-    lire() { return copie(etat); },
-
-    utilisateurCourant() { return utilisateur(); },
+    utilisateurCourant: () => utilisateur(),
     changerUtilisateur(nom) {
       try { localStorage.setItem(CLE_UTILISATEUR, nom); } catch (e) {}
       return ok();
     },
 
     majObjectif({ ambition, objectif }) {
-      Object.assign(etat.objectif, {
-        ambition, objectif,
-        modifiePar: utilisateur(),
-        modifieLe: new Date().toISOString(),
-      });
+      Object.assign(etat.objectif, { ambition, objectif });
       enregistrer();
       return ok(etat.objectif);
     },
 
-    // --- Briques ---
-    creerBrique(champs) {
-      const ordre = Math.max(0, ...etat.briques.map((b) => b.ordre)) + 1;
-      const brique = {
-        id: nouvelId("b"), ordre,
-        nom: "", objectif: "", responsables: [], debut: null, fin: null,
-        enContinu: false, moyens: "", statut: "a-ouvrir", priorite: "moyenne",
-        ...champs,
+    // --- Projets ---
+    creerProjet(champs) {
+      const projet = {
+        id: nouvelId("j"), ordre: Math.max(0, ...etat.projets.map((p) => p.ordre)) + 1,
+        nom: "", objectif: "", etat: "parking", ...champs,
       };
-      etat.briques.push(brique);
-      tracer(brique.id, null, "creation", null, brique.nom);
+      etat.projets.push(projet);
+      noter({ type: "projet", projetId: projet.id, texte: projet.nom, apres: projet.etat });
       enregistrer();
-      return ok(brique);
+      return ok(projet);
     },
-
-    majBrique(id, champs) {
-      const brique = etat.briques.find((b) => b.id === id);
-      if (!brique) return Promise.reject(new Error("Brique introuvable"));
-      appliquer(brique, champs, id, null);
+    majProjet(id, champs) {
+      const projet = etat.projets.find((p) => p.id === id);
+      if (!projet) return Promise.reject(new Error("Projet introuvable"));
+      if (champs.etat && champs.etat !== projet.etat) {
+        noter({ type: "projet", projetId: id, texte: champs.nom ?? projet.nom, avant: projet.etat, apres: champs.etat });
+      }
+      Object.assign(projet, champs);
       enregistrer();
-      return ok(brique);
+      return ok(projet);
     },
-
-    supprimerBrique(id) {
-      etat.briques = etat.briques.filter((b) => b.id !== id);
-      etat.actions = etat.actions.filter((a) => a.briqueId !== id);
-      etat.historique = etat.historique.filter((h) => h.briqueId !== id);
-      enregistrer();
-      return ok();
-    },
-
-    reordonnerBriques(ids) {
-      ids.forEach((id, i) => {
-        const b = etat.briques.find((x) => x.id === id);
-        if (b) b.ordre = i + 1;
-      });
+    supprimerProjet(id) {
+      etat.projets = etat.projets.filter((p) => p.id !== id);
+      etat.actions = etat.actions.filter((a) => a.projetId !== id);
       enregistrer();
       return ok();
     },
 
     // --- Actions ---
-    creerAction(briqueId, champs) {
-      const ordre = Math.max(0, ...etat.actions.filter((a) => a.briqueId === briqueId).map((a) => a.ordre)) + 1;
+    creerAction(projetId, champs) {
       const action = {
-        id: nouvelId("a"), briqueId, ordre,
-        intitule: "", responsables: [], note: "", echeance: null,
-        statut: "a-faire", priorite: "moyenne", commentaire: "",
-        ...champs,
+        id: nouvelId("a"), projetId, ordre: Math.max(0, ...etat.actions.map((a) => a.ordre)) + 1,
+        intitule: "", qui: [], echeance: null, etat: "a-faire", nouvelles: [], ...champs,
       };
       etat.actions.push(action);
-      tracer(briqueId, action.id, "creation", null, action.intitule);
+      noter({ type: "creation", actionId: action.id, texte: action.intitule });
       enregistrer();
       return ok(action);
     },
-
     majAction(id, champs) {
       const action = etat.actions.find((a) => a.id === id);
       if (!action) return Promise.reject(new Error("Action introuvable"));
-      appliquer(action, champs, action.briqueId, id);
+      for (const champ of ["etat", "echeance"]) {
+        if (champ in champs && champs[champ] !== action[champ]) {
+          noter({ type: champ, actionId: id, texte: action.intitule, avant: action[champ], apres: champs[champ] });
+        }
+      }
+      Object.assign(action, champs);
       enregistrer();
       return ok(action);
     },
-
+    ajouterNouvelle(id, texte) {
+      const action = etat.actions.find((a) => a.id === id);
+      const propre = (texte || "").trim();
+      if (!action || !propre) return ok();
+      const nouvelle = { date: maintenant(), auteur: utilisateur(), texte: propre };
+      action.nouvelles.unshift(nouvelle);
+      noter({ type: "nouvelle", actionId: id, texte: propre });
+      enregistrer();
+      return ok(nouvelle);
+    },
     supprimerAction(id) {
       const action = etat.actions.find((a) => a.id === id);
       if (!action) return ok();
       etat.actions = etat.actions.filter((a) => a.id !== id);
-      tracer(action.briqueId, null, "suppression", action.intitule, null);
+      noter({ type: "suppression", texte: action.intitule });
       enregistrer();
       return ok();
     },
 
-    reordonnerActions(briqueId, ids) {
-      ids.forEach((id, i) => {
-        const a = etat.actions.find((x) => x.id === id && x.briqueId === briqueId);
-        if (a) a.ordre = i + 1;
-      });
-      enregistrer();
-      return ok();
-    },
-
-    // --- Responsables ---
-    ajouterResponsable(nom) {
-      const propre = nom.trim();
+    // --- Personnes ---
+    ajouterPersonne(nom) {
+      const propre = (nom || "").trim();
       if (!propre) return Promise.reject(new Error("Nom vide"));
-      const existant = etat.responsables.find((r) => r.nom.toLowerCase() === propre.toLowerCase());
-      if (existant) {
-        existant.actif = true;
-        enregistrer();
-        return ok(existant);
-      }
-      const resp = { id: nouvelId("r"), nom: propre, actif: true };
-      etat.responsables.push(resp);
+      const existante = etat.personnes.find((p) => p.nom.toLowerCase() === propre.toLowerCase());
+      if (existante) return ok(existante);
+      const personne = { id: nouvelId("p"), nom: propre };
+      etat.personnes.push(personne);
       enregistrer();
-      return ok(resp);
+      return ok(personne);
     },
 
-    majResponsable(id, champs) {
-      const resp = etat.responsables.find((r) => r.id === id);
-      if (!resp) return Promise.reject(new Error("Responsable introuvable"));
-      Object.assign(resp, champs);
+    // --- Points de suivi ---
+    pointFait() {
+      etat.dernierPoint = { date: maintenant(), par: utilisateur() };
       enregistrer();
-      return ok(resp);
+      return ok(etat.dernierPoint);
     },
 
-    // --- Démo ---
     reinitialiser() {
       etat = copie(window.DONNEES_DEPART);
       enregistrer();
